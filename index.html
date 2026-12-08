@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Interactive 3D Godzilla</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;overflow:hidden;
+ background:radial-gradient(circle,#152b49,#050914);
+ color:white;font-family:Arial,sans-serif;
+}
+canvas{width:100%;height:100dvh;display:block;touch-action:none}
+.hud{
+ position:fixed;top:15px;left:15px;right:15px;
+ display:flex;justify-content:space-between;
+ align-items:center;pointer-events:none;
+}
+h2{margin:0;text-shadow:0 0 15px #168dff}
+p{font-size:12px;color:#c7dcf4}
+button{
+ pointer-events:auto;padding:11px;
+ border:1px solid #58bfff;border-radius:10px;
+ background:#0b2444;color:white;font-weight:bold;
+}
+</style>
+</head>
+<body>
+<div class="hud">
+ <div>
+  <h2>GODZILLA 3D</h2>
+  <p>Drag to rotate · Pinch to zoom</p>
+ </div>
+ <button id="reset">RESET VIEW</button>
+</div>
+
+<script type="module">
+import * as THREE from
+'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+import {OrbitControls} from
+'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js';
+
+const scene=new THREE.Scene();
+scene.fog=new THREE.Fog(0x07101f,12,30);
+
+const camera=new THREE.PerspectiveCamera(40,innerWidth/innerHeight,.1,100);
+camera.position.set(7,5,10);
+
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(innerWidth,innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.shadowMap.enabled=true;
+document.body.appendChild(renderer.domElement);
+
+scene.add(new THREE.HemisphereLight(0x9bcaff,0x17101b,2));
+
+const light=new THREE.DirectionalLight(0xffffff,3);
+light.position.set(6,10,7);
+light.castShadow=true;
+scene.add(light);
+
+const blue=new THREE.MeshStandardMaterial({
+ color:0x168dff,emissive:0x087cff,
+ emissiveIntensity:2
+});
+const skin=new THREE.MeshStandardMaterial({color:0x263342,roughness:.8});
+const belly=new THREE.MeshStandardMaterial({color:0x59616a});
+const claw=new THREE.MeshStandardMaterial({color:0x101820});
+const eye=new THREE.MeshStandardMaterial({
+ color:0xffbd37,emissive:0xff7000
+});
+
+const godzilla=new THREE.Group();
+scene.add(godzilla);
+
+function ball(x,y,z,sx,sy,sz,mat){
+ const m=new THREE.Mesh(new THREE.SphereGeometry(1,24,16),mat);
+ m.position.set(x,y,z);
+ m.scale.set(sx,sy,sz);
+ m.castShadow=true;
+ godzilla.add(m);
+ return m;
+}
+
+function spike(x,y,z,size){
+ const m=new THREE.Mesh(
+  new THREE.ConeGeometry(size,.85*size,5),blue
+ );
+ m.position.set(x,y,z);
+ m.rotation.z=Math.PI;
+ m.castShadow=true;
+ godzilla.add(m);
+}
+
+// Body
+ball(0,2.5,0,1.25,1.5,.8,skin);
+ball(0,2.4,.5,.85,1.1,.35,belly);
+ball(0,3.6,.1,1,.7,.75,skin);
+
+// Neck and head
+ball(0,4.1,.3,.6,.8,.55,skin);
+ball(0,4.7,.6,.7,.45,.7,skin);
+ball(0,4.4,1,.6,.2,.5,claw);
+ball(0,4.2,1,.5,.13,.45,claw);
+
+// Eyes, arms and legs
+for(const s of [-1,1]){
+ ball(s*.43,4.78,1.05,.1,.08,.07,eye);
+ ball(s*1.1,3.3,.1,.33,.8,.33,skin);
+ ball(s*1.35,2.7,.4,.27,.4,.25,skin);
+ ball(s*.7,1.3,0,.45,.85,.45,skin);
+ ball(s*.7,.5,.3,.5,.25,.7,skin);
+}
+
+// Tail
+for(let i=0;i<6;i++){
+ ball(0,2.5-i*.2,-.8-i*.55,
+ .6-i*.085,.5-i*.07,.65,skin);
+}
+
+// Back spikes
+for(let i=0;i<10;i++){
+ spike(0,3.8-i*.18,.8-i*.4,.4-i*.02);
+}
+
+// Tail spikes
+for(let i=0;i<6;i++){
+ spike(0,2-i*.13,-1.4-i*.38,.23-i*.02);
+}
+
+// Ground
+const floor=new THREE.Mesh(
+ new THREE.CircleGeometry(8,64),
+ new THREE.MeshStandardMaterial({color:0x0b1728})
+);
+floor.rotation.x=-Math.PI/2;
+floor.position.y=.02;
+scene.add(floor);
+
+const grid=new THREE.GridHelper(16,32,0x15528a,0x102a45);
+grid.position.y=.04;
+scene.add(grid);
+
+// TOUCH AND MOUSE CONTROLS
+const controls=new OrbitControls(camera,renderer.domElement);
+controls.enableDamping=true;
+controls.dampingFactor=.06;
+controls.target.set(0,2.5,0);
+controls.minDistance=5;
+controls.maxDistance=19;
+controls.maxPolarAngle=Math.PI*.49;
+
+// Reset
+document.getElementById('reset').onclick=()=>{
+ camera.position.set(7,5,10);
+ controls.target.set(0,2.5,0);
+ controls.update();
+};
+
+// Animation
+function animate(){
+ requestAnimationFrame(animate);
+ controls.update();
+ renderer.render(scene,camera);
+}
+animate();
+
+window.addEventListener('resize',()=>{
+ camera.aspect=innerWidth/innerHeight;
+ camera.updateProjectionMatrix();
+ renderer.setSize(innerWidth,innerHeight);
+});
+</script>
+</body>
+</html>
